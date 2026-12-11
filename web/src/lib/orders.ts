@@ -90,8 +90,9 @@ export async function createOrder(user: CurrentUser, courseId: string, whatsappR
     return { ok: true, redirectUrl: o.payUrl, orderId: o.id, reused: true };
   }
 
+  let invoice: Awaited<ReturnType<typeof createInvoice>>;
   try {
-    const inv = await createInvoice({
+    invoice = await createInvoice({
       orderId: order.id,
       name: user.name ?? user.email,
       email: user.email,
@@ -101,14 +102,29 @@ export async function createOrder(user: CurrentUser, courseId: string, whatsappR
       redirectUrl: `${appUrl()}/dashboard/pembayaran/${order.id}`,
       expiresAt: order.expiresAt,
     });
-    await db.order.update({ where: { id: order.id }, data: { mayarId: inv.id, payUrl: inv.link } });
-    await db.event.create({ data: { name: "checkout_start", courseId, userId: user.id } });
-    return { ok: true, redirectUrl: inv.link, orderId: order.id, reused: false };
   } catch (e) {
     console.error("[orders] gagal membuat invoice", e);
-    await db.order.update({ where: { id: order.id }, data: { status: "FAILED", note: "Gagal membuat invoice" } });
+    await db.order.updateMany({
+      where: { id: order.id, status: "PENDING", payUrl: null },
+      data: { status: "FAILED", note: "Gagal membuat invoice" },
+    });
     return { ok: false, error: "Pembayaran belum bisa dibuat saat ini. Coba lagi sebentar lagi." };
   }
+
+  try {
+    await db.order.update({ where: { id: order.id }, data: { mayarId: invoice.id, payUrl: invoice.link } });
+  } catch (e) {
+    // Pertahankan reservasi untuk menghindari invoice kedua ketika penyimpanan gagal.
+    console.error("[orders] gagal menyimpan invoice Mayar", { orderId: order.id, mayarId: invoice.id }, e);
+    return { ok: false, error: "Tagihan belum bisa ditampilkan. Hubungi pengelola jika masalah berlanjut." };
+  }
+
+  try {
+    await db.event.create({ data: { name: "checkout_start", courseId, userId: user.id } });
+  } catch (e) {
+    console.error("[orders] gagal mencatat checkout_start", { orderId: order.id }, e);
+  }
+  return { ok: true, redirectUrl: invoice.link, orderId: order.id, reused: false };
 }
 
 /**
