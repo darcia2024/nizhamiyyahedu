@@ -59,9 +59,9 @@ export function KitabCard({ c, all, wide = false, state, partial = 0, dashboard 
       <div className="kb-body">
         <p className="kb-kicker">{bundle ? `Paket ${items.map((i) => FIELD_LABEL[i.field]).join(" + ")}` : `Ilmu ${FIELD_LABEL[c.field]}`}</p>
         <h3><Link href={href}>{c.title}</Link></h3>
-        <p className="kb-meta">{c.lessonCount} pertemuan{hours && ` · ${hours} rekaman`}</p>
+        <p className="kb-meta">{c.lessonCount} pertemuan{hours && <> · {hours}<span className="kb-long"> rekaman</span></>}</p>
 
-        {people.length > 0 && <p className="kb-teacher">{bundle ? people.map(shortName).join(" & ") : people[0]}</p>}
+        {people.length > 0 && <p className="kb-teacher">{bundle ? people.map(shortName).join(" & ") : <>{shortName(people[0])}<span className="kb-long">{people[0].trim().slice(shortName(people[0]).length)}</span></>}</p>}
         {bundle && c.description && <p className="kb-desc">{c.description}</p>}
         {bundle && !owned && partial > 0 && <p className="kb-note">{partial} dari {items.length} kelas di paket ini sudah kamu miliki.</p>}
 
