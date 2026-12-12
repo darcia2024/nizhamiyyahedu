@@ -30,6 +30,21 @@ describe.skipIf(!testUrl)("order lifecycle with real Postgres transactions",()=>
   it("rejects amount mismatch without granting access",async()=>{expect(await settleOrder(id,1)).toBe("amount_mismatch");expect(await db.enrollment.count({where:{userId:user.id,courseId}})).toBe(0);});
   it("settles once and grants one enrollment",async()=>{expect(await settleOrder(id,150000)).toBe("paid");expect(await settleOrder(id,150000)).toBe("already");expect(await db.enrollment.count({where:{userId:user.id,courseId,status:"ACTIVE"}})).toBe(1);expect(await db.event.count({where:{userId:user.id,name:"order_paid"}})).toBe(1);});
   it("reflects real expiry immediately",()=>{expect(effectiveStatus({status:"PENDING",expiresAt:new Date(0)})).toBe("EXPIRED");});
+  it("keeps an invoice usable when checkout analytics fails", async () => {
+    const course = await db.course.create({
+      data: { title: "Kursus analytics", slug: `analytics-${Date.now()}`, field: "NAHWU", level: "ULA", status: "PUBLISHED", priceRupiah: 30000 },
+    });
+    const event = vi.spyOn(db.event, "create").mockRejectedValueOnce(new Error("Analytics unavailable"));
+    try {
+      const result = await createOrder(user, course.id, "081234567890");
+      if (!result.ok) throw new Error(result.error);
+      const order = await db.order.findUniqueOrThrow({ where: { id: result.orderId } });
+      expect(order.status).toBe("PENDING");
+      expect(order.payUrl).toBe(result.redirectUrl);
+    } finally {
+      event.mockRestore();
+    }
+  });
   it("bundle payment opens every course in the bundle",async()=>{
     const stamp=Date.now();
     const a=await db.course.create({data:{title:"Isi A",slug:`isi-a-${stamp}`,field:"MANTIQ",level:"ULA",status:"PUBLISHED",priceRupiah:70000}});

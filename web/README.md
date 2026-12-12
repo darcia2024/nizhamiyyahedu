@@ -10,9 +10,9 @@ Gunakan Node.js 22 atau 24.
 cd web
 npm ci
 Copy-Item .env.example .env
-# Isi AUTH_SECRET dengan nilai acak yang kuat sebelum menjalankan.
+# Isi AUTH_SECRET, DATABASE_URL, dan DIRECT_URL untuk Postgres pengembangan.
 npx prisma generate
-npm run db:prepare
+npm run db:migrate
 npm run db:seed
 npm run dev
 ```
@@ -27,7 +27,7 @@ Buka http://localhost:3200. Jika `.env` dan database lokal sudah ada, jangan tim
 | ustadz@contoh.test | Pengajar |
 | siswa@contoh.test | User |
 
-Login uji selalu mati saat `NODE_ENV=production`. Tanpa kunci Mayar, pembayaran lokal diarahkan ke simulasi milik akun yang sedang masuk. Simulasi juga selalu mati di production; kunci Mayar yang kosong tidak membuat kelas terbuka otomatis.
+Biarkan `DEMO_MODE` kosong di production agar login uji dan simulasi pembayaran tidak aktif. Tanpa kunci Mayar, pembayaran lokal diarahkan ke simulasi milik akun yang sedang masuk.
 
 ## Fitur
 
@@ -46,17 +46,17 @@ npm audit --omit=dev
 npm run build
 ```
 
-Tes integrasi memakai `prisma/integration-test.db`, terpisah dari database aplikasi. File itu dibuat dan dibersihkan oleh tes. Matikan server dev sebelum `npm run build` di Windows agar DLL Prisma tidak terkunci dan folder `.next` tidak dipakai bersamaan.
+Tes integrasi Postgres memakai `TEST_DATABASE_URL` dan dilewati jika variabel itu kosong. Pakai database khusus tes karena tes menerapkan migrasi dan menulis data. Matikan server dev sebelum `npm run build` di Windows agar DLL Prisma dan folder `.next` bisa dipakai oleh proses build.
 
 ## Database dan hosting
 
-SQLite dipakai untuk pengembangan lokal. Skema dan migrasi awal merupakan implementasi baru berdasarkan PRD, bukan migrasi data website lama. Provider/schema asli belum tersedia untuk dicocokkan. Jangan menjalankan migrasi awal ini pada database production yang sudah berisi data. Lihat `../docs/schema-notes.md`.
-
-Untuk database SQLite **baru dan kosong**, tersedia `npx prisma migrate deploy`. Untuk pengembangan lokal gunakan `npm run db:prepare`; skrip menyiapkan tabel dan indeks unik satu tagihan PENDING per user/kursus. `db:reset` menghapus data: tidak dipakai untuk production.
+Skema Prisma memakai PostgreSQL. Untuk database **baru dan kosong**, jalankan `npm run db:migrate`. Untuk database situs lama, cocokkan skema dan riwayat migrasi sebelum menjalankan perintah tersebut. Lihat `../docs/schema-notes.md`.
 
 Foto pengajar disimpan ulang sebagai WebP di `web/uploads/` dan disajikan lewat `/api/media/`. Hosting harus menyediakan disk persisten atau penyimpanan objek yang sesuai. SQLite dan folder upload lokal tidak boleh dipakai apa adanya pada serverless Vercel.
 
-Hosting website lama belum diubah. Website penawaran `nizhamiyyahedu.vercel.app` tetap memakai konfigurasi root repo; aplikasi ini belum menggantikannya.
+Untuk Hostinger Node.js, pilih framework Next.js, root directory `web`, Node.js 22 atau 24 sesuai pilihan panel, dan build command `npm run build`. Proses `npm start` memakai port dari environment hosting. Siapkan database sebelum build. Gunakan `MAYAR_API_BASE` untuk endpoint Mayar, atau pertahankan `MAYAR_BASE_URL` dari konfigurasi Hostinger lama bila endpoint dan akun merchant cocok.
+
+Jika menjalankan aplikasi langsung di Vercel, gunakan root directory `web`. Konfigurasi Vercel di root repository meneruskan request ke deployment aplikasi lain. Script `vercel-build` menjalankan migrasi dan seed sebelum build, jadi periksa database dan riwayat migrasi sebelum memilih script tersebut.
 
 ## Sebelum rilis
 

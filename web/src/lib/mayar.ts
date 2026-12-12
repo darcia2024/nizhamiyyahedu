@@ -8,8 +8,12 @@
  */
 import { demoMode } from "@/lib/base-path";
 
-const base = () => process.env.MAYAR_API_BASE ?? "https://api.mayar.id/hl/v1";
-const key = () => process.env.MAYAR_API_KEY ?? "";
+const base = () => (
+  process.env.MAYAR_API_BASE?.trim() ||
+  process.env.MAYAR_BASE_URL?.trim() ||
+  "https://api.mayar.id/hl/v1"
+).replace(/\/+$/, "");
+const key = () => process.env.MAYAR_API_KEY?.trim() ?? "";
 
 export const mayarSimulated = () => (process.env.NODE_ENV !== "production" || demoMode) && !key();
 
