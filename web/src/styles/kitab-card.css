@@ -127,3 +127,30 @@
 }
 .kb-grid.compact .kb-card.wide:has(> .kb-media.thumb:not(.thumb-stack)) { flex-direction: column }
 .kb-grid.compact .kb-card.wide .kb-media.thumb:not(.thumb-stack) { width: auto; align-self: auto; height: auto }
+
+/* Katalog dashboard di HP: kartu ringkas, gambar kecil di kiri. Deskripsi lengkap ada di detail kelas. */
+@media (max-width: 640px) {
+  .kb-grid.compact { grid-template-columns: minmax(0, 1fr); gap: 12px }
+  .kb-grid.compact .kb-card { display: grid; grid-template-columns: 124px minmax(0, 1fr); column-gap: 14px; align-items: start; padding: 12px }
+  .kb-grid.compact .kb-card .kb-media { width: auto; height: auto; min-height: 0; aspect-ratio: 16 / 9; border-radius: 6px }
+  .kb-grid.compact .kb-card .kb-media .kb-thumbs { min-height: 0; height: 100% }
+  .kb-grid.compact .kb-card .kb-media.thumb-stack .kb-thumb { width: 64%; border-width: 2px }
+  .kb-grid.compact .kb-media.thumb-stack .kb-thumb:nth-child(1) { top: 6px; left: 6px }
+  .kb-grid.compact .kb-media.thumb-stack .kb-thumb:nth-child(2) { right: 6px; bottom: 6px }
+  .kb-grid.compact .kb-book { width: 100%; height: 100%; padding: 6px; outline: 0; box-shadow: none }
+  .kb-grid.compact .kb-book > :not(.kb-book-ar) { display: none }
+  .kb-grid.compact .kb-book-ar { font-size: 17px }
+  .kb-grid.compact .kb-media .kb-ribbon, .kb-grid.compact .kb-kicker { display: none }
+  .kb-grid.compact .kb-card .kb-body { padding: 0 }
+  .kb-grid.compact .kb-card .kb-body > :nth-last-child(2) { margin-bottom: 0 }
+  .kb-grid.compact .kb-card .kb-body h3 { margin-top: 0; font-size: 16px }
+  .kb-grid.compact .kb-meta { margin-top: 4px; font-size: 12.5px }
+  .kb-grid.compact .kb-teacher { margin-top: 4px; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+  .kb-grid.compact .kb-desc, .kb-grid.compact .kb-price small { display: none }
+  .kb-grid.compact .kb-note { margin-top: 4px; font-size: 12px }
+  .kb-grid.compact .kb-card .kb-foot { margin-top: 8px; padding-top: 0; border-top: 0; flex-wrap: wrap; gap: 6px 10px }
+  .kb-grid.compact .kb-price { gap: 4px 8px }
+  .kb-grid.compact .kb-price b { font-size: 17px }
+  .kb-grid.compact .kb-price .kb-owned, .kb-grid.compact .kb-go { font-size: 13px }
+  .kb-grid.compact .kb-price em { font-size: 11px; padding: 2px 6px }
+}

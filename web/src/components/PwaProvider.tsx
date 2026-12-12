@@ -6,9 +6,10 @@ import { withBase } from "@/lib/base-path";
 
 type InstallPrompt = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed" }> };
 
-const DISMISS_KEY = "nz-install-dismissed";
+// Terisi sejak ajakan pertama kali tampil (versi lama mengisinya saat ditolak). Sesudah itu ajakan tidak pernah muncul lagi;
+// tombol "Pasang aplikasi" di menu tetap ada.
+const SHOWN_KEY = "nz-install-dismissed";
 const VISITS_KEY = "nz-visits";
-const DISMISS_DAYS = 14;
 const NO_SHEET = ["/masuk", "/offline", "/dev", "/admin"];
 
 const store = {
@@ -32,6 +33,7 @@ export function PwaProvider() {
   const [sheet, setSheet] = useState<null | "android" | "ios">(null);
   const prompt = useRef<InstallPrompt | null>(null);
   const reloading = useRef(false);
+  const shown = useRef(false);
 
   // Tandai mode aplikasi supaya CSS bisa menyesuaikan (tombol kembali, tanpa pantulan scroll, dll).
   useEffect(() => {
@@ -84,17 +86,18 @@ export function PwaProvider() {
     return () => document.removeEventListener("pointerdown", onDown);
   }, []);
 
-  // Ajakan pasang: hanya di HP, belum terpasang, tidak baru saja ditolak, dan setelah user cukup lama menjelajah.
+  // Ajakan pasang: hanya di HP, belum terpasang, sekali saja, dan setelah user cukup lama menjelajah.
   useEffect(() => {
     if (isStandalone() || !window.matchMedia("(pointer: coarse)").matches) return;
-    const dismissed = Number(store.get(DISMISS_KEY) ?? 0);
-    if (Date.now() - dismissed < DISMISS_DAYS * 864e5) return;
+    if (store.get(SHOWN_KEY)) return;
     const visits = Number(store.get(VISITS_KEY) ?? 0) + 1;
     store.set(VISITS_KEY, String(visits));
 
     let timer: number | undefined;
     const offer = (kind: "android" | "ios") => {
-      timer = window.setTimeout(() => setSheet(kind), visits > 1 ? 4000 : 25000);
+      // Browser bisa mengirim beforeinstallprompt berkali-kali dalam satu kunjungan, dan tab lain bisa sudah menampilkannya.
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => { if (!shown.current && !store.get(SHOWN_KEY)) setSheet(kind); }, visits > 1 ? 4000 : 25000);
     };
     const onPrompt = (e: Event) => { e.preventDefault(); prompt.current = e as InstallPrompt; offer("android"); };
     const onInstalled = () => { setSheet(null); prompt.current = null; };
@@ -109,18 +112,26 @@ export function PwaProvider() {
   }, []);
 
   const hideSheet = NO_SHEET.some((p) => path === p || path.startsWith(p + "/"));
+  const showSheet = sheet !== null && !hideSheet;
 
-  function dismiss() {
-    store.set(DISMISS_KEY, String(Date.now()));
-    setSheet(null);
-  }
+  // Lembar yang masih terbuka tidak ikut ke halaman berikutnya (misalnya saat tombol kembali HP ditekan).
+  useEffect(() => { if (shown.current) setSheet(null); }, [path]);
+
+  // Dicatat saat tampil, bukan saat ditutup, supaya pindah atau memuat ulang halaman tidak memunculkannya lagi.
+  useEffect(() => {
+    if (!showSheet) return;
+    shown.current = true;
+    store.set(SHOWN_KEY, String(Date.now()));
+  }, [showSheet]);
+
+  const dismiss = () => setSheet(null);
   async function install() {
     const p = prompt.current;
     if (!p) return;
     await p.prompt();
-    const { outcome } = await p.userChoice;
+    await p.userChoice;
     prompt.current = null;
-    if (outcome === "accepted") setSheet(null); else dismiss();
+    dismiss();
   }
   function applyUpdate() {
     if (!update) return;
@@ -139,7 +150,7 @@ export function PwaProvider() {
           </p>
         )}
       </div>
-      {sheet && !hideSheet && <InstallSheet kind={sheet} onInstall={install} onClose={dismiss} />}
+      {showSheet && <InstallSheet kind={sheet} onInstall={install} onClose={dismiss} />}
     </>
   );
 }
