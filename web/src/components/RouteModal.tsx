@@ -25,7 +25,9 @@ export function RouteModal({ children, label }: { children: ReactNode; label: st
       ref={ref}
       className="route-modal"
       aria-label={label}
-      onClose={() => router.back()}
+      // React meneruskan event close dari dialog di dalamnya (ringkasan dan pop-up pembayaran) ke sini.
+      // Hanya penutupan pop-up ini sendiri yang boleh kembali; kalau tidak, pop-up Mayar ikut hilang begitu muncul.
+      onClose={(e) => { if (e.target === ref.current) router.back(); }}
       onClick={(e) => { if (e.target === ref.current) ref.current?.close(); }}
     >
       <div className="route-modal-body">

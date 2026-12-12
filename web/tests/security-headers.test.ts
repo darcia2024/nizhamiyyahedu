@@ -35,6 +35,8 @@ describe("header keamanan frame", () => {
     const h = await effective("/dashboard/pembayaran/abc");
     expect(h.get("X-Frame-Options")).toBe("SAMEORIGIN");
     expect(h.get("Content-Security-Policy")).toContain("frame-ancestors 'self'");
+    // Dari sini user bisa pindah ke detail kelas tanpa memuat dokumen baru, jadi iframe pembayaran harus sudah diizinkan.
+    expect(h.get("Content-Security-Policy")).toContain("frame-src https:");
   });
 
   it("dashboard tidak boleh dibingkai orang lain, tapi boleh memuat iframe pembayaran di pop-up", async () => {

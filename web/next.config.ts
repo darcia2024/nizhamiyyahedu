@@ -1,4 +1,4 @@
-﻿import type { NextConfig } from "next";
+import type { NextConfig } from "next";
 
 // Kosong: aplikasi tayang di akar nizhamiyyahedu.vercel.app. Isi (mis. "/web") hanya bila dipasang di sub-path.
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH || undefined;
@@ -60,7 +60,8 @@ const config: NextConfig = {
         source: "/dashboard/pembayaran/:path*",
         headers: [
           { key: "X-Frame-Options", value: "SAMEORIGIN" },
-          { key: "Content-Security-Policy", value: "frame-ancestors 'self'; frame-src https://www.youtube-nocookie.com" },
+          // frame-src tetap https: karena dari sini user bisa pindah (sisi-klien) ke detail kelas lalu membuka pop-up bayar.
+          { key: "Content-Security-Policy", value: "frame-ancestors 'self'; frame-src https:" },
         ],
       },
       {
