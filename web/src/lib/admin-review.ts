@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { db } from "@/lib/db";
 import { unlockedCourseIds } from "@/lib/bundle";
 import { INVOICE_FAILED_NOTE } from "@/lib/mayar-error";
@@ -8,7 +9,7 @@ const HOUR = 3600000;
 const stalePending = () => ({ status: "PENDING", createdAt: { lt: new Date(Date.now() - HOUR) }, expiresAt: { gt: new Date() } });
 
 /** Kursus draf yang sudah diajukan pengajar dan belum pernah diputuskan setelahnya. */
-async function submittedDrafts() {
+const submittedDrafts = cache(async () => {
   const drafts = await db.course.findMany({ where: { status: "DRAFT", archivedAt: null }, select: { id: true, title: true, updatedAt: true, teacher: { select: { displayName: true } } } });
   if (!drafts.length) return [];
   const logs = await db.auditLog.findMany({
@@ -19,10 +20,10 @@ async function submittedDrafts() {
   const last = new Map<string, { action: string; createdAt: Date }>();
   for (const l of logs) if (!last.has(l.targetId)) last.set(l.targetId, l);
   return drafts.flatMap((d) => { const l = last.get(d.id); return l?.action === "COURSE_SUBMIT" ? [{ ...d, submittedAt: l.createdAt }] : []; });
-}
+});
 
 /** Tagihan lunas yang belum punya pendaftaran. Paket dicek per kursus isinya; akses yang sengaja dicabut (REVOKED) tidak ikut. */
-async function paidWithoutAccess() {
+const paidWithoutAccess = cache(async () => {
   const paid = await db.order.findMany({
     where: { status: "PAID", paidAt: { gte: new Date(Date.now() - 60 * 24 * HOUR) } },
     orderBy: { paidAt: "desc" },
@@ -33,10 +34,10 @@ async function paidWithoutAccess() {
   const enrolled = await db.enrollment.findMany({ where: { userId: { in: paid.map((o) => o.userId) } }, select: { userId: true, courseId: true } });
   const has = new Set(enrolled.map((e) => `${e.userId}:${e.courseId}`));
   return paid.filter((o) => unlockedCourseIds(o.course).some((id) => !has.has(`${o.userId}:${id}`)));
-}
+});
 
 /** Tagihan yang ditolak Mayar dalam 30 hari terakhir dan pembelinya belum berhasil memesan lagi. Satu baris per akun dan kursus. */
-async function failedInvoices() {
+const failedInvoices = cache(async () => {
   const failed = await db.order.findMany({
     where: { status: "FAILED", mayarId: null, note: { startsWith: INVOICE_FAILED_NOTE }, createdAt: { gte: new Date(Date.now() - 30 * 24 * HOUR) } },
     orderBy: { createdAt: "desc" },
@@ -57,7 +58,7 @@ async function failedInvoices() {
     seen.add(key);
     return true;
   });
-}
+});
 
 export async function reviewQueue() {
   const [drafts, pending, noAccess, failed] = await Promise.all([

@@ -40,7 +40,7 @@ export function pickResume<L extends { id: string; position: number }>(
 }
 
 export const getUserProgress = cache(async (userId: string): Promise<CourseProgress[]> => {
-  const enrollments = await db.enrollment.findMany({
+  const [enrollments, prog] = await Promise.all([db.enrollment.findMany({
     where: { userId, status: "ACTIVE" },
     include: {
       course: {
@@ -51,8 +51,7 @@ export const getUserProgress = cache(async (userId: string): Promise<CourseProgr
       },
     },
     orderBy: { createdAt: "desc" },
-  });
-  const prog = await db.lessonProgress.findMany({ where: { userId } });
+  }), db.lessonProgress.findMany({ where: { userId } })]);
   const completed = new Set(prog.filter((p) => p.completedAt).map((p) => p.lessonId));
   const opened = new Map(prog.map((p) => [p.lessonId, p.lastOpenedAt]));
 

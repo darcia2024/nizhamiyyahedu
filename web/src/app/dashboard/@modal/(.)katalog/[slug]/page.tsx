@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+import Loading from "@/app/loading";
 import { CourseDetail } from "@/components/CourseDetail";
 import { RouteModal } from "@/components/RouteModal";
 
@@ -6,7 +8,7 @@ export default async function CourseModalPage({ params }: { params: Promise<{ sl
   const { slug } = await params;
   return (
     <RouteModal label="Detail kelas">
-      <CourseDetail slug={slug} variant="dashboard" />
+      <Suspense fallback={<Loading />}><CourseDetail slug={slug} variant="dashboard" /></Suspense>
     </RouteModal>
   );
 }
