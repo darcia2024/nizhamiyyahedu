@@ -54,6 +54,9 @@ html[data-standalone] .pub-header .wrap, html[data-standalone] .admin-top { gap:
   .tabbar a svg, .pwa-tabbar a svg { box-sizing: content-box; padding: 4px 16px; border-radius: 999px; transition: background-color .25s, padding .25s, color .2s }
   .tabbar a[aria-current="page"] svg, .pwa-tabbar a[aria-current="page"] svg { background: #dcebe4; color: #0F4736 }
   .tabbar a[aria-current="page"], .pwa-tabbar a[aria-current="page"] { color: #0F4736 !important; font-weight: 700 }
+/* Tab yang baru ditekan langsung menyala, tidak menunggu halamannya selesai dimuat. */
+.tabbar a:has(.tab-pending) { color: #0F4736 !important }
+.tabbar a:has(.tab-pending) svg { background: #dcebe4 }
 }
 .pwa-tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40 }
 .pwa-tabbar a { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-decoration: none; color: #5f6a63; font-weight: 600 }

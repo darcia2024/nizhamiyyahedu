@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { withBase } from "@/lib/base-path";
-import { Award, BookOpen, ChevronsUpDown, CirclePlay, CreditCard, Ellipsis, LayoutGrid, LifeBuoy, LineChart, LogOut, NotebookPen, PencilRuler, Search, Settings2, ShieldCheck, ShoppingBag } from "lucide-react";
+import { Award, BookOpen, ChevronsUpDown, CirclePlay, CreditCard, LayoutGrid, LifeBuoy, LineChart, LogOut, NotebookPen, PencilRuler, Search, Settings2, ShieldCheck, ShoppingBag } from "lucide-react";
 import { StarMark } from "@/components/Logo";
 import { InstallButton } from "@/components/InstallButton";
 import { SidebarSearch } from "@/components/SidebarSearch";
 import { BackButton } from "@/components/BackButton";
+import { StudentTabbar } from "@/components/StudentTabbar";
 import { signOut } from "@/auth";
 import type { CurrentUser } from "@/lib/auth-guard";
 import { initials } from "@/lib/format";
@@ -133,15 +134,14 @@ export async function AppShell({
         </div>
       </div>
 
-      <nav className="tabbar" aria-label="Menu bawah">
-        {user.role === "ADMIN" ? <><Link href="/admin"><LayoutGrid size={20} aria-hidden="true" />Ringkasan</Link><Link href="/admin/konten"><NotebookPen size={20} aria-hidden="true" />Konten</Link><Link href="/admin/kursus"><BookOpen size={20} aria-hidden="true" />Kursus</Link><Link href="/admin/log"><LineChart size={20} aria-hidden="true" />Aktivitas</Link></> : <>
-        <Link href="/dashboard" aria-current={active === "dashboard" ? "page" : undefined}><LayoutGrid size={20} aria-hidden="true" />Belajar</Link>
-        <Link href="/dashboard/kursus" aria-current={active === "kursus" ? "page" : undefined}><CirclePlay size={20} aria-hidden="true" />Kursus</Link>
-        <Link href="/dashboard/katalog" aria-current={active === "katalog" ? "page" : undefined}><ShoppingBag size={20} aria-hidden="true" />Katalog</Link>
-        <Link href="/dashboard/catatan" aria-current={active === "catatan" ? "page" : undefined}><NotebookPen size={20} aria-hidden="true" />Catatan</Link>
-        <Link href="/dashboard/menu" aria-current={["menu", "progres", "sertifikat", "pembayaran", "profil", "kelola", "admin"].includes(active) ? "page" : undefined}><Ellipsis size={20} aria-hidden="true" />Menu</Link>
-        </>}
-      </nav>
+      {user.role === "ADMIN" ? (
+        <nav className="tabbar" aria-label="Menu bawah">
+          <Link href="/admin"><LayoutGrid size={20} aria-hidden="true" />Ringkasan</Link>
+          <Link href="/admin/konten"><NotebookPen size={20} aria-hidden="true" />Konten</Link>
+          <Link href="/admin/kursus"><BookOpen size={20} aria-hidden="true" />Kursus</Link>
+          <Link href="/admin/log"><LineChart size={20} aria-hidden="true" />Aktivitas</Link>
+        </nav>
+      ) : <StudentTabbar active={active} />}
     </div>
   );
 }

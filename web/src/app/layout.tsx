@@ -5,6 +5,7 @@ import "@/styles/living.css";
 import "@/styles/pwa.css";
 import "@/styles/kitab-card.css";
 import { PwaProvider } from "@/components/PwaProvider";
+import { KeepConnection } from "@/components/KeepConnection";
 
 const amiri = Amiri({ subsets: ["arabic", "latin"], weight: ["400", "700"], variable: "--f-amiri", display: "swap", preload: false });
 const bricolage = Bricolage_Grotesque({ subsets: ["latin"], axes: ["opsz"], variable: "--f-bricolage", display: "swap" });
@@ -34,7 +35,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <a className="skip" href="#isi">Lewati ke konten</a>
         {children}
-        <PwaProvider />
+        <PwaProvider /><KeepConnection />
       </body>
     </html>
   );
