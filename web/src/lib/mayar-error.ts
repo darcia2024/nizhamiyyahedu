@@ -25,7 +25,7 @@ function clean(text: string) {
 }
 
 /** Baca alasan dari respons gagal. Mayar memakai `messages`, sebagian endpoint memakai `message`. */
-export async function mayarErrorFrom(res: Response): Promise<MayarError> {
+export async function mayarErrorFrom(res: Response, status = res.status): Promise<MayarError> {
   const body = await res.text().catch(() => "");
   let detail: unknown = body;
   try {
@@ -35,7 +35,7 @@ export async function mayarErrorFrom(res: Response): Promise<MayarError> {
     // Bukan JSON, misalnya halaman galat HTML. Pakai teksnya.
   }
   const text = clean(typeof detail === "string" ? detail : JSON.stringify(detail));
-  return new MayarError(text ? `HTTP ${res.status}: ${text}` : `HTTP ${res.status}`, res.status);
+  return new MayarError(text ? `HTTP ${status}: ${text}` : `HTTP ${status}`, status);
 }
 
 /** Alasan singkat untuk catatan admin. Galat tak dikenal tidak disalin mentah. */

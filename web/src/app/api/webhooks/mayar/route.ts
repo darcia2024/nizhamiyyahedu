@@ -19,7 +19,7 @@ function same(a: string, b: string) {
 const payload = z.object({
   event:z.string().max(80).optional(),
   orderId: z.string().min(1).max(64).optional(),
-  data: z.object({ id: z.string().optional(), extraData: z.object({ orderId: z.string().optional() }).partial().optional() }).partial().optional(),
+  data: z.object({ productId: z.string().max(100).nullish(), extraData: z.object({ orderId: z.string().max(64).nullish() }).nullish().catch(null) }).nullish(),
   simulate: z.object({ orderId: z.string().min(1).max(64) }).optional(),
 });
 
@@ -40,10 +40,12 @@ export async function POST(req: Request) {
   const p = parsed.data;
   if(p.event && p.event!=="payment.received")return ok();
   const orderId = p.simulate?.orderId ?? p.orderId ?? p.data?.extraData?.orderId;
-  if (!orderId) return ok();
+  // Payload resmi Mayar hanya menjamin productId, yaitu ID payment request yang kita simpan sebagai mayarId.
+  const mayarId = p.data?.productId;
+  if (!orderId && !mayarId) return ok();
 
   try {
-    const order = await db.order.findUnique({ where: { id: orderId } });
+    const order = orderId ? await db.order.findUnique({ where: { id: orderId } }) : await db.order.findFirst({ where: { mayarId } });
     if (!order) return ok();
 
     let paidAmount: number | null = null;
