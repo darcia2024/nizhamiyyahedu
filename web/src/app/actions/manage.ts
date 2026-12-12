@@ -8,6 +8,7 @@ import { canManageCourse, getCurrentUser, type CurrentUser } from "@/lib/auth-gu
 import { courseSchema, lessonSchema, roleSchema, teacherSchema } from "@/lib/validators";
 import { fetchTransaction, mayarSimulated } from "@/lib/mayar";
 import { settleOrder } from "@/lib/orders";
+import { INVOICE_FAILED_NOTE } from "@/lib/mayar-error";
 import { getContent, saveContent, DEFAULTS, type ContentKey } from "@/lib/content";
 import { validateSiteCopy } from "@/lib/site-copy";
 import { saveSiteImage, saveTeacherPhoto } from "@/lib/media";
@@ -440,6 +441,23 @@ export async function manualGrantOrder(_p: ActionResult, fd: FormData): Promise<
   await audit(g.user, "ORDER_MANUAL_GRANT", "Order", id, { after: { userId: o.userId, courseId: o.courseId }, reason });
   revalidatePath(`/admin/pembayaran/${id}`);
   return { ok: true, message: "Akses dibuka secara manual." };
+}
+
+/** Keluarkan tagihan gagal dari antrean tinjau. Semua percobaan gagal akun itu untuk kursus yang sama ikut ditandai. */
+export async function markInvoiceFailureHandled(_p: ActionResult, fd: FormData): Promise<ActionResult> {
+  const g = await asAdmin();
+  if (!g.ok) return g.result;
+  const id = String(fd.get("orderId") ?? "");
+  const o = await db.order.findUnique({ where: { id } });
+  if (!o || o.status !== "FAILED") return fail("Tagihan gagal tidak ditemukan.");
+  const rows = await db.order.findMany({
+    where: { userId: o.userId, courseId: o.courseId, status: "FAILED", mayarId: null, note: { startsWith: INVOICE_FAILED_NOTE } },
+    select: { id: true, note: true },
+  });
+  await db.$transaction(rows.map((r) => db.order.update({ where: { id: r.id }, data: { note: `Sudah ditangani. ${r.note}` } })));
+  await audit(g.user, "ORDER_FAILURE_HANDLED", "Order", id, { after: { count: rows.length } });
+  revalidatePath("/admin", "layout");
+  return { ok: true, message: "Ditandai sudah ditangani." };
 }
 
 export async function saveOrderNote(_p: ActionResult, fd: FormData): Promise<ActionResult> {

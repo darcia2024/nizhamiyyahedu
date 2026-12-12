@@ -2,6 +2,7 @@ import { db } from "@/lib/db";
 import { ORDER_TTL_HOURS, type OrderStatus } from "@/lib/constants";
 import { normalizePhone } from "@/lib/phone";
 import { createInvoice, fetchTransaction, mayarSimulated } from "@/lib/mayar";
+import { INVOICE_FAILED_NOTE, invoiceFailureMessage, invoiceFailureReason } from "@/lib/mayar-error";
 import { unlockedCourseIds } from "@/lib/bundle";
 import type { CurrentUser } from "@/lib/auth-guard";
 import { discountedAmount, normalizeVoucherCode, voucherProblem } from "@/lib/vouchers";
@@ -140,9 +141,9 @@ export async function createOrder(user: CurrentUser, courseId: string, whatsappR
     console.error("[orders] gagal membuat invoice", e);
     await db.order.updateMany({
       where: { id: order.id, status: "PENDING", payUrl: null },
-      data: { status: "FAILED", note: "Gagal membuat invoice" },
+      data: { status: "FAILED", note: `${INVOICE_FAILED_NOTE}: ${invoiceFailureReason(e)}` },
     });
-    return { ok: false, error: "Pembayaran belum bisa dibuat saat ini. Coba lagi sebentar lagi." };
+    return { ok: false, error: invoiceFailureMessage(e) };
   }
 
   try {

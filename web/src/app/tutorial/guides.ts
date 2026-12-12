@@ -57,6 +57,7 @@ export const GUIDES: TutorialGuide[] = [
       },
       { text: "Kursus diajukan: ini kursus dari pengajar yang menunggu izin tayang. Buka judulnya untuk memeriksa isinya dulu, lalu tekan Tayangkan kalau sudah pas." },
       { text: "Lunas tetapi akses belum terbuka: pembayarannya sudah masuk, tapi kelasnya belum terbuka untuk user. Tekan Buka akses, dan alasannya akan tercatat otomatis." },
+      { text: "Tagihan gagal dibuat: user sudah mencoba membayar, tapi tautan pembayarannya tidak jadi. Hubungi orangnya supaya mencoba lagi, lalu tekan Sudah ditangani. Alasan dari Mayar tertulis di bawah namanya." },
       { text: "Tagihan menggantung: tagihan yang lebih dari satu jam belum dibayar. Biasanya tidak perlu diapa-apakan. Tekan Cek ke Mayar kalau user mengabari sudah membayar." },
     ],
   },

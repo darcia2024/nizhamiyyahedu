@@ -1,5 +1,6 @@
 import { db } from "@/lib/db";
 import { unlockedCourseIds } from "@/lib/bundle";
+import { INVOICE_FAILED_NOTE } from "@/lib/mayar-error";
 
 const HOUR = 3600000;
 
@@ -34,17 +35,42 @@ async function paidWithoutAccess() {
   return paid.filter((o) => unlockedCourseIds(o.course).some((id) => !has.has(`${o.userId}:${id}`)));
 }
 
+/** Tagihan yang ditolak Mayar dalam 30 hari terakhir dan pembelinya belum berhasil memesan lagi. Satu baris per akun dan kursus. */
+async function failedInvoices() {
+  const failed = await db.order.findMany({
+    where: { status: "FAILED", mayarId: null, note: { startsWith: INVOICE_FAILED_NOTE }, createdAt: { gte: new Date(Date.now() - 30 * 24 * HOUR) } },
+    orderBy: { createdAt: "desc" },
+    take: 500,
+    select: { id: true, amount: true, createdAt: true, note: true, userId: true, courseId: true, user: { select: { name: true, email: true } }, course: { select: { id: true, title: true, bundleCourseIds: true } } },
+  });
+  if (!failed.length) return [];
+  const userId = { in: [...new Set(failed.map((o) => o.userId))] };
+  const [enrolled, retried] = await Promise.all([
+    db.enrollment.findMany({ where: { userId }, select: { userId: true, courseId: true } }),
+    db.order.findMany({ where: { userId, OR: [{ status: "PAID" }, { status: "PENDING", expiresAt: { gt: new Date() } }] }, select: { userId: true, courseId: true } }),
+  ]);
+  const has = new Set(enrolled.map((e) => `${e.userId}:${e.courseId}`));
+  const seen = new Set(retried.map((o) => `${o.userId}:${o.courseId}`));
+  return failed.filter((o) => {
+    const key = `${o.userId}:${o.courseId}`;
+    if (seen.has(key) || unlockedCourseIds(o.course).every((id) => has.has(`${o.userId}:${id}`))) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
 export async function reviewQueue() {
-  const [drafts, pending, noAccess] = await Promise.all([
+  const [drafts, pending, noAccess, failed] = await Promise.all([
     submittedDrafts(),
     db.order.findMany({ where: stalePending(), orderBy: { createdAt: "asc" }, take: 50, select: { id: true, amount: true, createdAt: true, user: { select: { name: true, email: true } }, course: { select: { title: true } } } }),
     paidWithoutAccess(),
+    failedInvoices(),
   ]);
-  return { drafts, pending, noAccess, total: drafts.length + pending.length + noAccess.length };
+  return { drafts, pending, noAccess, failed, total: drafts.length + pending.length + noAccess.length + failed.length };
 }
 
 /** Hitungan untuk lencana menu; sama dengan isi halaman Perlu ditinjau. */
 export async function reviewCount() {
-  const [drafts, pending, noAccess] = await Promise.all([submittedDrafts(), db.order.count({ where: stalePending() }), paidWithoutAccess()]);
-  return drafts.length + pending + noAccess.length;
+  const [drafts, pending, noAccess, failed] = await Promise.all([submittedDrafts(), db.order.count({ where: stalePending() }), paidWithoutAccess(), failedInvoices()]);
+  return drafts.length + pending + noAccess.length + failed.length;
 }

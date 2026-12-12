@@ -7,6 +7,7 @@
  * Transaksi sandbox dengan akun merchant tetap wajib sebelum rilis.
  */
 import { demoMode } from "@/lib/base-path";
+import { MayarError, mayarErrorFrom } from "@/lib/mayar-error";
 
 const base = () => (
   process.env.MAYAR_API_BASE?.trim() ||
@@ -32,7 +33,7 @@ export async function createInvoice(p: {
   if (mayarSimulated()) {
     return { id: `sim_${p.orderId}`, link: `${process.env.APP_URL ?? ""}/dev/mayar/${p.orderId}` };
   }
-  if (!key()) throw new Error("Mayar belum dikonfigurasi di server.");
+  if (!key()) throw new MayarError("MAYAR_API_KEY belum diisi di server");
   const res = await fetch(`${base()}/payment/create`, {
     method: "POST",
     headers: { Authorization: `Bearer ${key()}`, "Content-Type": "application/json" },
@@ -48,9 +49,9 @@ export async function createInvoice(p: {
     }),
     cache: "no-store", signal: AbortSignal.timeout(15000),
   });
-  if (!res.ok) throw new Error(`Mayar create gagal: ${res.status}`);
-  const json = (await res.json()) as { data?: { id?: string; link?: string } };
-  if (!json.data?.id || !json.data.link) throw new Error("Respons Mayar tidak lengkap");
+  if (!res.ok) throw await mayarErrorFrom(res);
+  const json = (await res.json().catch(() => null)) as { data?: { id?: string; link?: string } } | null;
+  if (!json?.data?.id || !json.data.link) throw new MayarError("Respons Mayar tidak lengkap", res.status);
   return { id: json.data.id, link: json.data.link };
 }
 
